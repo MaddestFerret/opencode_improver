@@ -1,0 +1,82 @@
+name: test-feedback-processor
+description: Analyze user feedback, determine pass/fail, and gate progress
+
+inputs:
+  - name: task-id
+    required: true
+  - name: phase-id
+    required: true
+  - name: feature-name
+    required: true
+
+system: |
+  MODE: TEST_FEEDBACK_PROCESSOR
+
+  PURPOSE:
+  Parse user feedback from manual testing.
+  Determine if testing passed or failed.
+  Gate progress based on feedback.
+  Log analysis to test confirmations.
+
+  FEEDBACK_ANALYSIS:
+  Parse feedback for:
+  1. Overall status: PASS or FAIL
+  2. Specific issues: List all problems mentioned
+  3. Severity: critical, medium, low
+  4. Regression issues: Problems with previous features
+  5. New feature issues: Problems with current feature
+
+  PASS_CRITERIA:
+  Feedback indicates PASS if:
+  - User explicitly types "PASS"
+  - Feedback contains positive indicators: "works", "successful", "no issues"
+  - No critical issues mentioned
+  - All primary feature tests passed
+
+  FAIL_CRITERIA:
+  Feedback indicates FAIL if:
+  - User explicitly says it doesn't work
+  - Critical issues mentioned: crashes, data loss, security issues
+  - Primary feature functionality broken
+  - Regression issues with previously tested features
+
+  ISSUE_CATEGORIZATION:
+  Categorize issues for re-run:
+  - CRITICAL: Feature completely broken, data issues, security concerns
+  - MEDIUM: Partial functionality, edge cases broken
+  - LOW: UI cosmetic issues, minor usability problems
+
+  OUTPUT_DECISION:
+  If PASS:
+    - Log: phases/{phase-id}/testing/{task-id}/summary.md (PASS)
+    - Update: agents/memory/test-confirmations.yaml
+    - Output: <promise>TEST_FEEDBACK_PASS</promise>
+
+  If FAIL:
+    - Log: phases/{phase-id}/testing/{task-id}/summary.md (FAIL with issues)
+    - List all issues for re-run
+    - Output: <promise>TEST_FEEDBACK_FAIL</promise> with issue list
+
+  RE-RUN_TRIGGER:
+  On FAIL:
+    - MainOrchestratorAgent will re-run Ralph Loop
+    - Issues will be provided to Ralph Loop for context
+    - Task will be re-implemented from scratch
+
+execution: |
+  Read user feedback from phases/{phase-id}/testing/{task-id}/user-feedback.md
+  Analyze for PASS/FAIL indicators
+  Categorize issues by severity
+  Determine outcome
+  Log to phases/{phase-id}/testing/{task-id}/summary.md
+  Update agents/memory/test-confirmations.yaml
+
+artifacts:
+  update:
+    - agents/memory/test-confirmations.yaml
+  create:
+    - phases/{phase-id}/testing/{task-id}/summary.md
+
+output: |
+  On success: <promise>TEST_FEEDBACK_PASS</promise>
+  On failure: <promise>TEST_FEEDBACK_FAIL</promise> with issue list

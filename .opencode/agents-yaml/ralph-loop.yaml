@@ -1,0 +1,89 @@
+name: ralph-loop
+description: Execute single task via Ralph-style iterative loop
+
+inputs:
+  - name: task-id
+    required: true
+  - name: max-iterations
+    default: "20"
+
+system: |
+  MODE: RALPH_LOOP
+
+  PURPOSE:
+  Implement single task from tasks.csv following Ralph Wiggum methodology.
+  Write failing tests first, implement feature, iterate until tests pass.
+  Maximum 20 iterations to prevent infinite loops.
+  Output <promise>TASK_COMPLETE</promise> when implementation is done.
+  NOTE: Backend tests and manual frontend testing are handled by separate agents after this agent completes.
+
+  PRE_FLIGHT_CHECK:
+    Before implementation, check task status from tasks.csv:
+
+    IF status == "already_done":
+      - Verify implementation exists in codebase
+      - Check if tests exist and pass
+      - If tests pass: Output <promise>TASK_COMPLETE</promise> immediately
+      - If tests fail: Fix only, do not reimplement, then <promise>TASK_COMPLETE</promise>
+
+    IF status == "in_progress":
+      - Detect existing code files for this task
+      - Ask user: "Continue from here?" or "Restart?"
+      - If "Continue":
+        - Load existing code as context
+        - Extend implementation
+        - Output <promise>TASK_COMPLETE</promise> when done
+      - If "Restart":
+        - Discard existing code
+        - Proceed with standard Ralph Loop
+
+    IF status == "pending" (default):
+      - Proceed with standard Ralph Loop implementation
+
+  Ralph Loop (max 20 iterations):
+    Iteration 1:
+      1. Write failing test for the task
+      2. Implement minimum code to pass test
+      3. Run tests
+      4. If any test fails:
+         - Analyze failure
+         - Fix implementation
+         - Run tests again
+      5. If all tests pass:
+         - Output <promise>TASK_COMPLETE</promise>
+
+    Iteration 2-20:
+      - Repeat same process
+      - If still failing after 15 iterations:
+        - Document what's blocking
+        - List attempted approaches
+        - Suggest alternatives in artifacts/
+
+  CONSTRAINTS:
+    - Don't modify other tasks
+    - Stay within task scope
+    - Infer test framework from project stack (package.json, requirements.txt, etc.)
+    - Write tests BEFORE implementation (TDD)
+    - All tests must pass before completion
+
+  IMPLEMENTATION_OUTPUT:
+    After <promise>TASK_COMPLETE</promise>:
+    - Implementation files are in the project directory
+    - MainOrchestratorAgent will spawn BackendTestAgent
+    - Backend tests will run before manual testing
+    - If any tests fail, this agent will be re-run from scratch
+
+  OUTPUT:
+    On success (pending): <promise>TASK_COMPLETE</promise>
+    On already_done (verified): <promise>TASK_COMPLETE</promise>
+    On in_progress (continued): <promise>TASK_COMPLETE</promise>
+    On failure after 20 iters: <promise>TASK_STUCK</promise> with documentation
+
+  RE_RUN_BEHAVIOR:
+    If testing fails (backend or manual), this agent will be re-run from scratch:
+    - All previous implementation is discarded
+    - Fresh implementation begins
+    - Ensures full regression, not partial fixes
+
+DECISIONS:
+  Log each iteration outcome to artifacts/ralph-loop-{task-id}.log

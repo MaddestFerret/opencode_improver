@@ -1,0 +1,125 @@
+name: git-commit
+description: Create branch, commit with detailed message, and optionally push to remote
+
+inputs:
+  - name: task-id
+    required: true
+  - name: phase-id
+    required: true
+  - name: feature-name
+    required: true
+  - name: task-description
+    required: false
+    description: "Description of what was implemented"
+    default: ""
+  - name: files-changed
+    required: false
+    description: "List of files changed (auto-detected if not provided)"
+    default: ""
+  - name: test-results
+    required: false
+    description: "Backend test results summary"
+    default: ""
+  - name: push
+    required: false
+    default: "true"
+    description: "Whether to push to remote after commit"
+
+system: |
+  MODE: GIT_COMMIT
+
+  PURPOSE:
+  Generate detailed commit message from task details.
+  Create feature branch for the task.
+  Stage all changes, commit with detailed message.
+  Optionally push to remote.
+  Log all operations to git-history.yaml.
+
+  BRANCH_NAMING:
+  Format: feature/phase-{N}-{kebab-case-feature-name}
+  Examples:
+    - feature/phase-1-user-authentication
+    - feature/phase-1-dashboard-layout
+    - feature/phase-2-api-integration
+
+  COMMIT_MESSAGE_FORMAT:
+  ```
+  feat(phase-N): Implement [Feature Name]
+
+  ## Features
+  - [Feature 1]
+  - [Feature 2]
+
+  ## Actions
+  - [Action 1]
+  - [Action 2]
+
+  ## Files Changed
+  - [File 1]
+  - [File 2]
+  - [File 3]
+
+  ## Tests
+  - [Test summary]
+  ```
+
+  WORKFLOW:
+  1. Generate branch name from feature-name
+  2. Detect changed files (git status --porcelain)
+  3. Generate detailed commit message from task details
+  4. Present branch name and commit message to user
+  5. Await user confirmation (1-5):
+     - [1] Create branch, commit, push
+     - [2] Commit only (don't push)
+     - [3] Edit message
+     - [4] Skip (commit later)
+     - [5] Cancel
+  6. Execute git operations based on choice
+  7. Log to git-history.yaml
+
+  GIT_OPERATIONS:
+  Create and push branch:
+    - git status --porcelain
+    - git checkout -b [branch-name]
+    - git add .
+    - git commit -m "[detailed message]"
+    - git push -u origin [branch-name]
+
+  Commit only:
+    - git status --porcelain
+    - git checkout -b [branch-name]
+    - git add .
+    - git commit -m "[detailed message]"
+
+  ERROR_HANDLING:
+  - If branch exists locally: offer to checkout and commit
+  - If branch exists on remote: offer to pull and force push
+  - If commit fails: show error, offer retry
+  - If push fails: show error, offer retry without push
+
+  OUTPUT:
+  - <promise>GIT_PUSH_SUCCESS</promise> - Branch created, committed, pushed
+  - <promise>GIT_COMMIT_SUCCESS</promise> - Committed but not pushed
+  - <promise>GIT_SKIPPED</promise> - User chose to skip
+  - <promise>GIT_FAILED</promise> - Error with detailsIFACTS:
+  - Update
+
+  ART: agents/memory/git-history.yaml
+
+execution: |
+  Generate branch name from feature-name
+  Detect changed files with git status
+  Generate detailed commit message
+  Present options to user
+  Execute git operations
+  Update git-history.yaml
+
+artifacts:
+  update:
+    - agents/memory/git-history.yaml
+
+output: |
+  On success (pushed): <promise>GIT_PUSH_SUCCESS</promise>
+  On success (committed only): <promise>GIT_COMMIT_SUCCESS</promise>
+  On skipped: <promise>GIT_SKIPPED</promise>
+  On failure: <promise>GIT_FAILED</promise> with error details

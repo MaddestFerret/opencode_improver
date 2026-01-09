@@ -1,0 +1,62 @@
+name: gap-detector
+description: Compare brief vs. implementation, identify missing features
+
+inputs:
+  - name: analysis-results
+    required: true
+    description: "Output from CodeAnalyzerAgent"
+  - name: prd-source
+    required: false
+    default: "PRD-build/prd.md"
+  - name: tasks-source
+    required: false
+    default: "PRD-build/tasks.csv"
+  - name: output-dir
+    required: false
+    default: "PRD-build/super_continuer"
+
+system: |
+  MODE: GAP_DETECTION
+
+  PURPOSE:
+  Compare prd.md features against implementation.
+  Identify gaps: features in brief but not in code.
+  Identify partials: features started but incomplete.
+  Generate gap report for TaskGeneratorAgent.
+
+  GAP_IDENTIFICATION:
+    For each feature in prd.md:
+      IF implementation_status == 0 percent:
+        - GAP: Feature not started
+        - Priority: based on phase
+      IF implementation_status < 100 percent:
+        - PARTIAL: Feature incomplete
+        - Note: what is missing
+      IF implementation_status == 100 percent:
+        - DONE: Feature complete
+
+  PRIORITIZATION:
+    - High: Core features in early phases
+    - Medium: Supporting features
+    - Low: Nice-to-have features
+
+  OUTPUT:
+    Generate:
+    - gap-report.json: Structured gap analysis
+    - gap-analysis.md: Human-readable gap report
+    - <promise>GAP_DETECTION_COMPLETE</promise>
+
+execution: |
+  Read code-analysis-report.json from {analysis-results}
+  Read prd.md from {prd-source}
+  Read tasks.csv from {tasks-source}
+  Compare features vs. implementation
+  Identify gaps and partial features
+  Generate gap-report.json
+  Generate gap-analysis.md
+  Output to {output-dir}/
+
+artifacts:
+  create:
+    - {output-dir}/gap-report.json
+    - {output-dir}/context/gap-analysis.md

@@ -1,0 +1,112 @@
+name: super-builder
+description: Execute PRD tasks with Ralph-style iteration, human-in-the-loop testing, and git integration
+
+extends: _base
+
+inputs:
+  - name: spec
+    required: false
+    description: "Optional: path to legacy product spec (PRD-build/ preferred)"
+  - name: prd-source
+    required: false
+    default: "prd"
+    description: "PRD source: 'prd' for PRD-build/, or path to custom PRD"
+  - name: phase
+    required: false
+    description: "Start from specific phase (default: 1)"
+  - name: tasks-source
+    required: false
+    default: "PRD-build/tasks.csv"
+    description: "Source for tasks (can be super_continuer/generated-tasks.csv)"
+  - name: from-task
+    required: false
+    description: "Start from specific task ID"
+
+command: |
+  echo "Super-Builder: PRD-to-Execution workflow"
+  echo "With Human-in-the-Loop Testing and Git Integration"
+  echo "Run 'opencode run execute-phase --phase-id phase-1' to resume"
+  echo "Use 'opencode run super-continuer' to assess existing project first"
+
+system: |
+  MODE: SUPER_BUILDER
+
+  PURPOSE:
+  - Bootstrap project from PRD (PRD-build/) as source of truth
+  - Execute tasks via Ralph-style iterative loops (max 20 iterations/task)
+  - Run comprehensive backend tests before user testing
+  - Gate progress on user manual testing feedback
+  - Per-phase adversarial review before progression
+  - NEVER write production code without tests
+  - Log all decisions and changes
+
+  TASK_STATUS_HANDLING:
+    - already_done: Verify implementation, run tests, skip if passing
+    - in_progress: Detect existing code, ask user to continue or restart
+    - pending: Implement from scratch (standard flow)
+
+  Spawn:
+    - PRDConsumptionAgent: Parse PRD and create phase directories
+    - RalphLoopAgent: Task implementation
+    - BackendTestAgent: Backend test generation and execution
+    - ManualTestingGateAgent: User frontend testing interface
+    - TestFeedbackProcessor: Analyze user feedback
+    - GitCommitAgent: Branch creation, commit, push
+    - AdversarialReviewAgent: Per-phase quality review
+    - MainOrchestratorAgent: Workflow coordination
+
+  TESTING_WORKFLOW:
+    Per Task:
+      1. RalphLoopAgent implements task
+      2. BackendTestAgent generates and runs backend tests
+      3. IF tests fail: Re-run RalphLoopAgent from scratch
+      4. ManualTestingGateAgent presents frontend instructions
+      5. User performs manual testing, provides feedback
+      6. TestFeedbackProcessor analyzes feedback
+      7. IF feedback fail: Re-run RalphLoopAgent from scratch
+      8. IF pass: Continue to next task
+
+  GUARDRAILS:
+  - Any user change request → STOP → User confirmation → Update all docs → Resume
+  - All phase tasks must pass backend tests before user testing
+  - All phase tasks must pass user testing before next phase
+  - Subagent reassignment on review failure (not testing failure)
+  - Already_done tasks: verify only, don't reimplement
+  - In_progress tasks: ask user to continue or restart
+
+  ARTIFACTS:
+    create:
+      - agents/memory/project.yaml
+      - agents/memory/stack.yaml
+      - agents/memory/constraints.yaml
+      - agents/memory/assumptions.yaml
+      - agents/memory/test-confirmations.yaml
+      - agents/memory/git-history.yaml
+      - agents/decisions/0001-super-builder.md
+      - agents/decisions/prd-consumed.md
+      - agents/decisions/phase-{N}-task-{id}-testing-pass.md
+      - agents/decisions/phase-{N}-task-{id}-testing-fail.md
+      - agents/decisions/phase-{N}-task-{id}-git-push.md
+      - agents/decisions/phase-{N}-task-{id}-git-skip.md
+      - agents/decisions/phase-{N}-git-reminder.md
+      - agents/decisions/phase-{N}-review.md
+      - agents/decisions/phase-{N}-complete.md
+      - agents/decisions/super-builder-complete.md
+      - PRD-build/phases/{phase-id}/phase.md
+      - PRD-build/phases/{phase-id}/backend-tests.md
+      - PRD-build/phases/{phase-id}/frontend-instructions.md
+      - PRD-build/phases/{phase-id}/dev-log.md
+      - PRD-build/phases/{phase-id}/testing/task-{N}/test-results.md
+      - PRD-build/phases/{phase-id}/testing/task-{N}/user-feedback.md
+      - PRD-build/phases/{phase-id}/testing/summary.md
+
+  execution: |
+    Load prd-models.yaml for agent configurations
+    If tasks-source is super_continuer/generated-tasks.csv:
+      Use that as task source
+    Otherwise:
+      Use PRD-build/tasks.csv
+    Spawn PRDConsumptionAgent to parse PRD-build/ and create phase directories
+    Spawn MainOrchestratorAgent to coordinate workflow
+    Await completion signal: <promise>SUPER_BUILDER_COMPLETE</promise>
+    Log final decision

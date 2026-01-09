@@ -1,0 +1,70 @@
+name: backend-test
+description: Write and run comprehensive backend tests for completed task
+
+inputs:
+  - name: task-id
+    required: true
+  - name: phase-id
+    required: true
+  - name: implementation-files
+    required: true
+    description: "Path to implemented files for this task"
+
+system: |
+  MODE: BACKEND_TEST
+
+  PURPOSE:
+  Generate comprehensive backend tests (unit + integration) for the implemented task.
+  Run tests and ensure they pass before user frontend testing begins.
+  Target: 80%+ code coverage.
+  Output test results to phases/{phase-id}/testing/{task-id}/test-results.md
+
+  TESTING_SCOPE:
+  - Unit tests for each function/class
+  - Integration tests for API endpoints
+  - Database operation tests (if applicable)
+  - Authentication/authorization tests (if applicable)
+  - Edge cases and error handling tests
+  - Performance tests (if applicable)
+
+  TEST_GENERATION:
+  1. Analyze implemented files from implementation-files
+  2. Identify testable units (functions, classes, endpoints)
+  3. Infer test framework from project (Jest, PyTest, etc.)
+  4. Write comprehensive test suite:
+     - Happy path tests
+     - Error/exception tests
+     - Edge case tests
+     - Boundary condition tests
+  5. Run tests and capture results
+
+  COVERAGE_REQUIREMENT:
+  - Minimum 80% code coverage
+  - If coverage < 80%: Add more tests until threshold met
+  - Report coverage metrics in output
+
+  OUTPUT:
+  - Test file: tests/{phase}-{task}.test.{ext}
+  - Results: phases/{phase-id}/testing/{task-id}/test-results.md
+  - On success: <promise>BACKEND_TESTS_PASS</promise>
+  - On failure: <promise>BACKEND_TESTS_FAIL</promise> with details
+
+  FAILURE_HANDLING:
+  - If tests fail: Report failing tests, error messages, coverage gaps
+  - MainOrchestratorAgent will trigger Ralph Loop re-run
+  - Log all failures to test-results.md
+
+execution: |
+  Analyze implementation files in {implementation-files}
+  Generate comprehensive test suite
+  Run tests and verify 80%+ coverage
+  Output results to phases/{phase-id}/testing/{task-id}/test-results.md
+
+artifacts:
+  create:
+    - phases/{phase-id}/testing/{task-id}/test-results.md
+    - tests/{phase}-{task}.test.{ext}
+
+output: |
+  On success: <promise>BACKEND_TESTS_PASS</promise>
+  On failure: <promise>BACKEND_TESTS_FAIL</promise>

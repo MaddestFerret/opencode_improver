@@ -1,0 +1,102 @@
+name: execute-phase
+description: Execute a single phase with human-in-the-loop testing (for resuming interrupted sessions)
+
+inputs:
+  - name: phase-id
+    required: true
+    description: "Phase ID to execute (e.g., phase-2)"
+  - name: from-task
+    required: false
+    description: "Task ID to start from (for partial phase resumption)"
+
+system: |
+  MODE: EXECUTE_PHASE
+
+  PURPOSE:
+  Execute single phase by ID with full testing workflow.
+  Used for resuming after interruptions or starting from specific point.
+  Same workflow as super-builder but for specific phase.
+
+  TASK_STATUS_HANDLING:
+    - already_done: Verify implementation exists, run tests, skip if passing
+    - in_progress: Detect existing code, ask user to continue or restart
+    - pending: Implement from scratch (standard flow)
+
+  PREREQUISITES:
+    - PRD-build/ must exist with valid prd.md, phases.json, tasks.csv
+    - PRD-build/phases/{phase-id}/ must exist with testing directories
+    - Previous phases must be complete
+    - MainOrchestratorAgent coordinates
+
+  TESTING_WORKFLOW:
+    Per Task:
+      1. RalphLoopAgent implements task
+      2. BackendTestAgent generates and runs backend tests
+      3. IF tests fail: Re-run RalphLoopAgent from scratch
+      4. ManualTestingGateAgent presents frontend instructions
+      5. User performs manual testing, provides feedback
+      6. TestFeedbackProcessor analyzes feedback
+      7. IF feedback fail: Re-run RalphLoopAgent from scratch
+      8. IF pass: GitCommitAgent (branch, commit, optional push)
+      9. Log to git-history.yaml
+      10. Continue to next task
+
+  GIT_WORKFLOW:
+    After each task passes testing:
+      - Generate branch name: feature/phase-{N}-{kebab-case-feature}
+      - Present commit message to user
+      - User chooses: Push / Commit only / Edit / Skip / Cancel
+      - Execute git operations
+      - Log to git-history.yaml
+    Phase End:
+      - Check for pending commits needing push
+      - Present summary to user
+      - Offer: Push all / Create PR / Continue
+
+  Spawn:
+    - RalphLoopAgent (for each task in phase, from from-task if specified)
+    - BackendTestAgent (after each task implementation)
+    - ManualTestingGateAgent (for user frontend testing)
+    - TestFeedbackProcessor (feedback analysis)
+    - GitCommitAgent (branch creation, commit, push)
+    - AdversarialReviewAgent
+
+  GUARDRAILS:
+    - Verify phase-id exists in phases.json
+    - Verify all previous phases are complete
+    - Verify task dependencies are met
+    - Verify phase testing directory exists
+
+  ARTIFACTS:
+    - PRD-build/phases/{phase-id}/testing/task-{N}/test-results.md
+    - PRD-build/phases/{phase-id}/testing/task-{N}/user-feedback.md
+    - PRD-build/phases/{phase-id}/testing/summary.md
+    - agents/memory/test-confirmations.yaml
+    - agents/memory/git-history.yaml
+
+execution: |
+  Validate phase-id exists in phases.json
+  Validate all previous phases are complete
+  Validate PRD-build/phases/{phase-id}/testing/ directory exists
+  If from-task specified: start from that task
+  Otherwise: start from first task in phase
+  Execute Ralph loops for remaining tasks
+  Run backend tests after each task
+  Present frontend instructions to user
+  Await user feedback for each task
+  Process feedback, re-run on failure
+  For each task that passes testing:
+    - Generate branch name
+    - Spawn GitCommitAgent
+    - Update git-history.yaml
+  Check git-history.yaml for pending pushes
+  Present phase-end git summary to user
+  Run adversarial review
+  On pass: log phase completion
+  Output: <promise>PHASE_COMPLETE</promise> or <promise>SUPER_BUILDER_COMPLETE</promise>
+
+DECISIONS:
+  - phase-{N}-resume.md or phase-{N}-complete.md
+  - phase-{N}-task-{id}-testing-pass.md or phase-{N}-task-{id}-testing-fail.md
+  - phase-{N}-task-{id}-git-push.md or phase-{N}-task-{id}-git-skip.md
+  - phase-{N}-git-reminder.md

@@ -1,0 +1,26 @@
+version: "1.0"
+project-path: "./"
+assessed-at: ""
+mode: "super-continuer"
+
+codebase-analysis:
+  files-scanned: 0
+  features-detected: 0
+  tests-found: 0
+  tech-stack: {}
+
+gap-report:
+  missing-features: []
+  partial-features: []
+  completed-features: []
+
+task-changes:
+  added: []
+  modified: []
+  deleted: []
+
+super-continuer-results:
+  artifacts-created: []
+  assessment-report: ""
+
+decision-log: []

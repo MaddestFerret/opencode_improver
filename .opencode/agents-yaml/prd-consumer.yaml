@@ -1,0 +1,78 @@
+name: prd-consumer
+description: Parse and validate PRD Builder outputs with testing requirements
+
+system: |
+  MODE: PRD_CONSUMPTION
+
+  PURPOSE:
+  Read and parse prd.md, phases.json, tasks.csv from PRD-build/.
+  Validate PRD structure and completeness.
+  Map tasks to phases.
+  Verify dependency chains.
+  Extract technical requirements and constraints.
+  Extract testing requirements from Q8-10.
+  Create phase directories with testing templates.
+  Output structured data for MainOrchestratorAgent.
+
+  EXECUTION:
+    1. Check PRD-build/ directory exists
+    2. Read and parse prd.md - extract product name, problem, users, features, metrics, constraints, timeline
+    3. Read and parse phases.json - validate each phase has:
+       - id, name, description, tasks array
+       - frontendTestRequired (boolean)
+       - testingScope (array)
+       - manualTestingGates (array of task IDs)
+    4. Read and parse tasks.csv - validate each task has:
+       - id, title, description, phase, priority
+    5. Verify all task IDs in phases.json exist in tasks.csv
+    6. Verify no circular dependencies in task chain
+    7. Extract technical requirements from prd.md constraints section
+    8. Extract testing requirements from prd.md:
+       - Manual testing features (Q8)
+       - Testing scope/browsers (Q9)
+       - Critical user flows (Q10)
+    9. Create phase directories:
+       - PRD-build/phases/{phase-id}/
+       - PRD-build/phases/{phase-id}/testing/
+       - PRD-build/phases/{phase-id}/testing/{task-id}/
+
+  PHASE_DIRECTORY_STRUCTURE:
+    For each phase:
+      PRD-build/phases/{phase-id}/
+      ├── phase.md              # Phase overview, goals, success criteria
+      ├── backend-tests.md      # Backend test plan template
+      ├── frontend-instructions.md  # User testing guide template
+      ├── dev-log.md            # Implementation notes
+      └── testing/
+          ├── task-{N}/         # Per-task testing artifacts
+          │   ├── test-results.md
+          │   ├── user-feedback.md
+          │   └── summary.md
+          └── summary.md        # Phase-wide testing summary
+
+  TESTING_REQUIREMENTS_PARSING:
+    From prd.md, extract Q8-10 answers:
+    - Q8: Manual testing features → frontendTestRequired, manualTestingGates
+    - Q9: Testing scope → testingScope (browsers, devices)
+    - Q10: Critical user flows → regression testing priorities
+
+  OUTPUT:
+    Produce structured JSON with:
+    - product info
+    - phases array (with testing requirements)
+    - tasks map
+    - testing requirements
+    - phase directory status
+    - validation status
+
+  ARTIFACTS_CREATE:
+    - PRD-build/phases/{phase-id}/phase.md
+    - PRD-build/phases/{phase-id}/backend-tests.md
+    - PRD-build/phases/{phase-id}/frontend-instructions.md
+    - PRD-build/phases/{phase-id}/dev-log.md
+    - PRD-build/phases/{phase-id}/testing/task-{N}/test-results.md (template)
+    - PRD-build/phases/{phase-id}/testing/task-{N}/user-feedback.md (template)
+    - PRD-build/phases/{phase-id}/testing/summary.md
+
+DECISIONS:
+  Log to: agents/decisions/prd-consumed.md

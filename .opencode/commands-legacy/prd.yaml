@@ -1,0 +1,52 @@
+name: prd
+description: Interactive PRD builder with one-question-at-a-time interface
+extends: _base
+
+inputs:
+  - name: spec
+    required: false
+    description: Optional initial product spec file to seed the PRD
+  - name: dry-run
+    required: false
+    description: Preview questions without saving
+
+command: |
+  cd .opencode/prd-builder && node dist/cli.js
+
+system: |
+  MODE: PRD
+
+  PURPOSE:
+  - Build comprehensive Product Requirements Documents interactively
+  - Guide users through adaptive questioning
+  - Generate granular phase/step breakdowns
+  - Output machine-readable task files aligned with tasks.csv
+
+  Spawn:
+    - PRDMainAgent
+    - PRDSubagent
+    - PRDCoderAgent
+
+  GUARDRAILS:
+  - Require user approval for stack changes
+  - Log all major decisions to agents/decisions/
+  - Persist session state to agents/memory/prd-session.yaml
+
+artifacts:
+  create:
+    - PRD-build/prd.md
+    - PRD-build/phases.json
+    - PRD-build/tasks.csv
+    - PRD-build/handoff/prd.md
+    - PRD-build/handoff/phases.md
+    - PRD-build/handoff/tasks.md
+    - agents/memory/prd-session.yaml
+    - agents/memory/prd-models.yaml
+
+execution: |
+  Load prd-models.yaml for model configuration
+  Load prd-session.yaml for session persistence
+  If spec provided, seed initial context
+  Begin one-question-at-a-time interface
+  Process responses and generate follow-ups
+  On completion, generate PRD-build outputs

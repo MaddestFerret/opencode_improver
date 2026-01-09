@@ -1,0 +1,141 @@
+name: super-continuer
+description: Assess existing project, detect gaps, generate granular tasks, continue development upon approval
+
+inputs:
+  - name: path
+    required: false
+    default: "."
+    description: "Project path to assess"
+  - name: approve
+    required: false
+    default: "false"
+    description: "Auto-approve and continue to Super-Builder without prompting"
+  - name: from-task
+    required: false
+    description: "Start from specific task after assessment"
+
+command: |
+  echo "Super-Continuer: Assessing project..."
+  echo "Looking for PRD-build/ files..."
+  echo "Scanning codebase..."
+  echo "Detecting gaps..."
+
+system: |
+  MODE: SUPER_CONTINUER
+
+  PURPOSE:
+  1. Detect existing PRD-build files (read-only reference)
+  2. Scan codebase and assess implementation status
+  3. Detect gaps between brief and implementation
+  4. Generate granular tasks for missing features
+  5. Create task-context folder with per-task documentation (40000 tokens max)
+  6. Present assessment to user
+  7. On approval: spawn Super-Builder to continue execution
+
+  WORKFLOW_SEQUENCE:
+    Phase 1: File Detection
+      - Check PRD-build/prd.md exists
+      - Check PRD-build/phases.json exists
+      - Check PRD-build/tasks.csv exists
+      - If none: Prompt to run PRD Builder first
+      - Create super_continuer/ working directory
+
+    Phase 2: Code Assessment (CodeAnalyzerAgent)
+      - Scan codebase structure
+      - Detect tech stack (React, Express, etc.)
+      - Map files to features in prd.md
+      - Determine: done, partial, missing per feature
+      - Calculate progress percentage
+      - Output: code-analysis-report.json
+
+    Phase 3: Gap Detection (GapDetectorAgent)
+      - Compare prd.md features vs. implementation
+      - Identify missing features (0% complete)
+      - Identify partial features (<100% complete)
+      - Flag technical debt
+      - Output: gap-report.json
+
+    Phase 4: Task Generation (TaskGeneratorAgent)
+      - Generate granular tasks for gaps
+      - Infer dependencies from phases.json
+      - Estimate effort (hours)
+      - Assign priority (high/medium/low)
+      - Output: generated-tasks.csv, generated-phases.json
+
+    Phase 5: Context Generation
+      - Create super_continuer/task-context/{task-id}/
+      - For each task:
+        - description.md (task details from prd)
+        - existing-code.md (related files, what's done)
+        - implementation-hints.md (approach, files to modify)
+      - Ensure each context file is under 40000 tokens
+
+    Phase 6: User Presentation
+      - Show current status (features done/partial/missing)
+      - Show new tasks to be added
+      - Show completion plan
+      - Await approval or edits
+
+    Phase 7: Continue or Exit
+      - IF approve=true OR user selects [1]:
+        - Update working-state.yaml with decision
+        - Spawn Super-Builder with generated-tasks.csv
+        - Output: <promise>CONTINUE_TO_SUPER_BUILDER</promise>
+      - IF user selects [4] (save and exit):
+        - Save all generated files
+        - Output: <promise>CONTINUER_COMPLETE</promise>
+      - IF user selects [5] (cancel):
+        - Output: <promise>CONTINUER_CANCELLED</promise>
+
+  SPAWN:
+    - CodeAnalyzerAgent: Scan codebase
+    - GapDetectorAgent: Find missing features
+    - TaskGeneratorAgent: Create missing tasks
+    - MainOrchestratorAgent: (optional, for continuation)
+
+  ARTIFACTS:
+    create:
+      - PRD-build/super_continuer/working-state.yaml
+      - PRD-build/super_continuer/generated-phases.json
+      - PRD-build/super_continuer/generated-tasks.csv
+      - PRD-build/super_continuer/assessment-report.md
+      - PRD-build/super_continuer/context/feature-mapping.md
+      - PRD-build/super_continuer/context/gap-analysis.md
+      - PRD-build/super_continuer/context/implementation-notes.md
+      - PRD-build/super_continuer/task-context/{task-id}/description.md
+      - PRD-build/super_continuer/task-context/{task-id}/existing-code.md
+      - PRD-build/super_continuer/task-context/{task-id}/implementation-hints.md
+      - agents/decisions/super-continuer-assessment.md
+      - agents/decisions/super-continuer-complete.md
+
+  OUTPUT:
+    On approval: <promise>CONTINUE_TO_SUPER_BUILDER</promise>
+    On save-exit: <promise>CONTINUER_COMPLETE</promise>
+    On cancel: <promise>CONTINUER_CANCELLED</promise>
+
+  DOCUMENTATION_STRUCTURE:
+    super_continuer/
+    ├── working-state.yaml           # Current project state, gaps found
+    ├── generated-phases.json       # Updated phases with new tasks
+    ├── generated-tasks.csv         # Complete task list (original + new)
+    ├── assessment-report.md        # Detailed analysis
+    ├── context/
+    │   ├── feature-mapping.md      # Feature → file mapping
+    │   ├── gap-analysis.md         # What's missing
+    │   └── implementation-notes.md # Technical notes
+    └── task-context/
+        ├── p1-t1/
+        │   ├── description.md
+        │   ├── existing-code.md
+        │   └── implementation-hints.md
+        └── p1-t2/
+            └── ...
+
+execution: |
+  Create PRD-build/super_continuer/ directory
+  Spawn CodeAnalyzerAgent to scan codebase
+  Spawn GapDetectorAgent to identify gaps
+  Spawn TaskGeneratorAgent to create tasks
+  Create per-task context documents
+  Present assessment to user
+  If approved: spawn Super-Builder with generated-tasks.csv

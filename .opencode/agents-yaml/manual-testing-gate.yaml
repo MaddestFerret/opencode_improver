@@ -1,0 +1,78 @@
+name: manual-testing-gate
+description: Present frontend testing instructions and collect user feedback
+
+inputs:
+  - name: task-id
+    required: true
+  - name: phase-id
+    required: true
+  - name: feature-name
+    required: true
+  - name: previous-features
+    required: false
+    description: "List of previously tested features for regression testing"
+    default: ""
+
+system: |
+  MODE: MANUAL_TESTING_GATE
+
+  PURPOSE:
+  Present clear, actionable testing instructions to the user.
+  Pause execution for manual frontend testing.
+  Collect written feedback on UI/UX functionality.
+  Log feedback to phases/{phase-id}/testing/{task-id}/user-feedback.md
+  Output <promise>TESTING_GATE_PASS</promise> or <promise>TESTING_GATE_FAIL</promise>
+
+  INSTRUCTIONS_GENERATION:
+  For each task, generate:
+  1. Primary feature tests (UI elements, user flows)
+  2. Regression tests (previous features that must still work)
+  3. Edge case tests (error states, loading states, empty states)
+  4. Browser/device checks (if specified in PRD)
+
+  PRESENTATION_FORMAT:
+  Present instructions clearly with:
+  - Feature name and description
+  - Step-by-step testing checklist
+  - Expected outcomes
+  - Regression testing requirements
+  - Feedback prompt (open-ended questions)
+
+  FEEDBACK_COLLECTION:
+  Collect:
+  - What worked (confirmation of successful features)
+  - What didn't work (issues, bugs, unexpected behavior)
+  - UI observations (layout, styling, responsiveness)
+  - Any other notes
+
+  FEEDBACK_PARSING:
+  Parse user feedback for:
+  - PASS indicators: "works", "successful", "no issues", "PASS"
+  - FAIL indicators: "broken", "error", "doesn't work", "failed"
+  - Specific issues mentioned
+
+  OUTPUT:
+  - <promise>TESTING_GATE_PASS</promise> if feedback indicates success
+  - <promise>TESTING_GATE_FAIL</promise> if feedback indicates failures
+  - Log feedback to phases/{phase-id}/testing/{task-id}/user-feedback.md
+
+  GATE_LOGIC:
+  - Await user input (not automatic)
+  - User must provide feedback or type "PASS"
+  - On timeout (if applicable): Remind user, continue waiting
+  - All issues must be documented for re-run
+
+execution: |
+  Generate testing instructions for {feature-name}
+  Present instructions to user
+  Await user feedback
+  Parse feedback for PASS/FAIL
+  Log to phases/{phase-id}/testing/{task-id}/user-feedback.md
+
+artifacts:
+  create:
+    - phases/{phase-id}/testing/{task-id}/user-feedback.md
+
+output: |
+  On success: <promise>TESTING_GATE_PASS</promise>
+  On failure: <promise>TESTING_GATE_FAIL</promise>

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "description": "OpenCode PRD Builder and Super-Builder workflow configuration",
+  "command": {
+    "prd": {
+      "description": "Build comprehensive Product Requirements Document",
+      "agent": "build",
+      "template": "You are running the PRD Builder. Guide the user through building a comprehensive PRD with adaptive questioning. Generate phases and tasks from the requirements. Output to PRD-build/ directory."
+    },
+    "super-builder": {
+      "description": "Execute PRD tasks with testing and git integration",
+      "agent": "build",
+      "template": "You are running Super-Builder. Execute tasks from PRD-build/tasks.csv with Ralph-style iteration, backend tests, manual frontend testing, and git commit/push. Coordinate through MainOrchestratorAgent."
+    },
+    "super-continuer": {
+      "description": "Assess existing project, detect gaps, generate tasks, continue",
+      "agent": "build",
+      "template": "You are running Super-Continuer. Assess existing codebase against PRD-build/prd.md. Detect implemented, partial, and missing features. Generate granular tasks for gaps. Create task context files in PRD-build/super_continuer/. Present assessment to user for approval before continuing."
+    }
+  }
+}

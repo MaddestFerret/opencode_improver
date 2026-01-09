@@ -1,0 +1,4 @@
+name: UNKNOWN
+product_spec_format: markdown
+development_bias: frontend-first
+stack_change_policy: always-stop-and-ask

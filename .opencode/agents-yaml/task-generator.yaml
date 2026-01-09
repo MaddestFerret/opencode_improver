@@ -1,0 +1,64 @@
+name: task-generator
+description: Generate missing tasks based on gap analysis
+
+inputs:
+  - name: gap-report
+    required: true
+    description: "Output from GapDetectorAgent"
+  - name: phases-source
+    required: false
+    default: "PRD-build/phases.json"
+  - name: tasks-source
+    required: false
+    default: "PRD-build/tasks.csv"
+  - name: output-dir
+    required: false
+    default: "PRD-build/super_continuer"
+
+system: |
+  MODE: TASK_GENERATION
+
+  PURPOSE:
+  Generate granular tasks for identified gaps.
+  Update phases.json and tasks.csv.
+  Maintain task IDs and dependencies.
+  Create per-task context documents (under 40000 tokens).
+
+  TASK_GENERATION:
+    For each gap:
+      - Generate task title
+      - Generate task description
+      - Assign to appropriate phase
+      - Set priority
+      - Estimate hours (2-8 hours per task)
+      - Define dependencies
+
+    For each partial feature:
+      - Generate continuation task
+      - Note: what already exists
+      - Estimate remaining effort
+
+  OUTPUT:
+    Generate:
+    - generated-tasks.csv: All tasks (original + new)
+    - generated-phases.json: Updated phases
+    - task-context/{task-id}/description.md
+    - task-context/{task-id}/existing-code.md
+    - task-context/{task-id}/implementation-hints.md
+    - <promise>TASK_GENERATION_COMPLETE</promise>
+
+execution: |
+  Read gap-report.json from {gap-report}
+  Read phases.json from {phases-source}
+  Read tasks.csv from {tasks-source}
+  Generate tasks for gaps
+  Generate per-task context documents
+  Output to {output-dir}/
+
+artifacts:
+  create:
+    - {output-dir}/generated-tasks.csv
+    - {output-dir}/generated-phases.json
+    - {output-dir}/task-context/{task-id}/description.md
+    - {output-dir}/task-context/{task-id}/existing-code.md
+    - {output-dir}/task-context/{task-id}/implementation-hints.md
